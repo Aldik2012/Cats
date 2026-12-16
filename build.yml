@@ -1,0 +1,25 @@
+name: build-from-zip
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          Z=$(ls *.zip | head -n 1)
+          mkdir proj && unzip -q "$Z" -d proj
+          D=$(dirname "$(find proj -name build.gradle | head -n 1)")
+          echo "DIR=$D" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.8.2 }
+      - run: gradle build
+        working-directory: ${{ env.DIR }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-visuals
+          path: ${{ env.DIR }}/build/libs/*.jar
